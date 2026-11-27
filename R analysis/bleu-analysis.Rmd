@@ -1,0 +1,93 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+This is an [R Markdown](http://rmarkdown.rstudio.com) Notebook. When you execute code within the notebook, the results appear beneath the code. 
+
+Try executing this chunk by clicking the *Run* button within the chunk or by placing your cursor inside it and pressing *Cmd+Shift+Enter*. 
+
+```{r}
+dataset <- read.csv("dataset-final.csv")
+
+### Set reference level
+dataset$Pipeline_Name <- relevel(factor(dataset$Pipeline_Name), ref = "Zero-Shot_Direct")
+```
+
+```{r}
+### Diagnostic model
+lm_diag <- lm(Sentence_BLEU ~ (Sentence_Jaccard + Sentence_Levenshtein + Sentence_Cosine)*c(Pipeline_Name), data=dataset)
+
+```
+```{r}
+library(car)
+Anova(lm_diag, type=2)
+```
+
+```{r}
+library(ggplot2)
+library(patchwork)
+
+# --- 1. Jaccard ---
+p1 <- ggplot(dataset, aes(x = Sentence_Jaccard, y = Sentence_BLEU, color = Pipeline_Name, linetype = Pipeline_Name)) +
+  geom_point(alpha = 0.08) +                  
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(title = "BLEU vs Jaccard", x = "Jaccard (Covariate)", y = "BLEU (Dependent Variable)", color = "Pivot", linetype = "Pivot") +
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 100)) +  
+  theme_minimal() +
+  theme(aspect.ratio = 1) # <--- Forces a perfect square panel safely
+
+# --- 2. Levenshtein ---
+p2 <- ggplot(dataset, aes(x = Sentence_Levenshtein, y = Sentence_BLEU, color = Pipeline_Name, linetype = Pipeline_Name)) +
+  geom_point(alpha = 0.08) +                 
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +  
+  labs(title = "BLEU vs Levenshtein", x = "Levenshtein (Covariate)", y = NULL, color = "Pivot", linetype = "Pivot") + # Removed y label
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 100)) +  
+  theme_minimal() +
+  theme(aspect.ratio = 1)
+
+# --- 3. Cosine ---
+p3 <- ggplot(dataset, aes(x = Sentence_Cosine, y = Sentence_BLEU, color = Pipeline_Name, linetype = Pipeline_Name)) +
+  geom_point(alpha = 0.08) +                  
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +  
+  labs(title = "BLEU vs Cosine", x = "Cosine (Covariate)", y = NULL, color = "Pivot", linetype = "Pivot") + # Removed y label
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 100)) +  
+  theme_minimal() +
+  theme(aspect.ratio = 1)
+
+# --- 4. Combine and fix spacing ---
+# We use plot_layout to collect the legend AND force them to sit cleanly side-by-side
+combined_plot <- (p1 | p2 | p3) + 
+  plot_layout(guides = "collect") & 
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 12),
+    axis.title.x = element_text(size = 10, margin = margin(t = 10))
+  )
+
+# Preview in RStudio
+combined_plot
+
+# --- 5. Save with balanced proportions ---
+# Because they are 3 individual squares side-by-side, a 3:1 width-to-height ratio works best.
+ggsave("combined_layout.eps", plot = combined_plot, device = cairo_ps, width = 5, height = 5)
+```
+
+```{r}
+levsh_sim <- dataset$Sentence_Levenshtein
+sprintf("Levenshtein Mean: %0.3f", mean(levsh_sim))
+
+cosine_sim <- dataset$Sentence_Cosine
+sprintf("Cosine Mean: %0.3f", mean(cosine_sim))
+
+jaccard_sim <- dataset$Sentence_Jaccard
+sprintf("Jaccard Mean: %0.3f", mean(jaccard_sim))
+```
+
+
+
+Add a new chunk by clicking the *Insert Chunk* button on the toolbar or by pressing *Cmd+Option+I*.
+
+When you save the notebook, an HTML file containing the code and output will be saved alongside it (click the *Preview* button or press *Cmd+Shift+K* to preview the HTML file). 
+
+The preview shows you a rendered HTML copy of the contents of the editor. Consequently, unlike *Knit*, *Preview* does not run any R code chunks. Instead, the output of the chunk when it was last run in the editor is displayed.
+

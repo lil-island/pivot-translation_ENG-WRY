@@ -1,0 +1,109 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+This is an [R Markdown](http://rmarkdown.rstudio.com) Notebook. When you execute code within the notebook, the results appear beneath the code. 
+
+Try executing this chunk by clicking the *Run* button within the chunk or by placing your cursor inside it and pressing *Cmd+Shift+Enter*. 
+
+```{r}
+dataset <- read.csv("dataset-final.csv")
+
+### Set reference level
+dataset$Pipeline_Name <- relevel(factor(dataset$Pipeline_Name), ref = "Zero-Shot_Direct")
+```
+
+```{r}
+### Diagnostic model
+lm_diag <- lm(Sentence_chrFpp ~ (Sentence_Jaccard + Sentence_Levenshtein + Sentence_Cosine)*c(Pipeline_Name), data=dataset)
+
+```
+```{r}
+library(car)
+Anova(lm_diag, type=2)
+```
+
+```{r}
+library(sandwich)
+library(lmtest)
+
+lm_final <- lm(Sentence_chrFpp ~ (Sentence_Jaccard + Sentence_Levenshtein + Sentence_Cosine)*c(Pipeline_Name) , data=dataset)
+hc3_vcov <- vcovHC(lm_final, type = "HC3")
+coeftest(lm_final, vcov. = hc3_vcov)
+
+```
+
+```{r}
+library(emmeans)
+
+# Estimated Marginal Means Model for Posthoc
+emm_treatment <- emmeans(lm_final, ~ Pipeline_Name | list(Sentence_Jaccard, Sentence_Cosine, Sentence_Levenshtein))
+pairs(emm_treatment, adjust = "tukey")
+```
+
+```{r}
+library(ggplot2)
+
+####### Jaccard Similarity
+ggplot(dataset, aes(x = Sentence_Jaccard, y = Sentence_chrFpp, color = Pipeline_Name, linetype = Pipeline_Name)) +
+  geom_point(alpha = 0.08) +                  
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "chrF++ vs Jaccard",
+    x = "Jaccard (Covariate)",
+    y = "chrF++ (Dependent Variable)",
+    color = "Pivot",
+    linetype = "Pivot"
+  ) +
+  coord_cartesian(ylim = c(0,100)) + 
+  theme_minimal()
+
+####### Levenshtein Similarity
+ggplot(dataset, aes(x = Sentence_Levenshtein, y = Sentence_chrFpp, color = Pipeline_Name, linetype = Pipeline_Name)) +
+  geom_point(alpha = 0.08) +                 
+  geom_smooth(method = "lm", se = FALSE) +  
+  labs(
+    title = "chrF++ vs Levenshtein",
+    x = "Levenshtein (Covariate)",
+    y = "chrF++ (Dependent Variable)",
+    color = "Pivot",
+    linetype = "Pivot"
+  ) +
+  coord_cartesian(ylim = c(0,100)) + 
+  theme_minimal()
+
+####### Cosine Similarity 
+ggplot(dataset, aes(x = Sentence_Cosine, y = Sentence_chrFpp, color = Pipeline_Name, linetype = Pipeline_Name)) +
+  geom_point(alpha = 0.08) +                  
+  geom_smooth(method = "lm", se = FALSE) +  
+  labs(
+    title = "chrF++ vs Cosine",
+    x = "Cosine (Covariate)",
+    y = "chrF++ (Dependent Variable)",
+    color = "Pivot",
+    linetype = "Pivot"
+  ) + 
+  coord_cartesian(ylim = c(0,100)) + 
+  theme_minimal()
+```
+
+```{r}
+levsh_sim <- dataset$Sentence_Levenshtein
+sprintf("Levenshtein Mean: %0.3f", mean(levsh_sim))
+
+cosine_sim <- dataset$Sentence_Cosine
+sprintf("Cosine Mean: %0.3f", mean(cosine_sim))
+
+jaccard_sim <- dataset$Sentence_Jaccard
+sprintf("Jaccard Mean: %0.3f", mean(jaccard_sim))
+```
+
+
+
+Add a new chunk by clicking the *Insert Chunk* button on the toolbar or by pressing *Cmd+Option+I*.
+
+When you save the notebook, an HTML file containing the code and output will be saved alongside it (click the *Preview* button or press *Cmd+Shift+K* to preview the HTML file). 
+
+The preview shows you a rendered HTML copy of the contents of the editor. Consequently, unlike *Knit*, *Preview* does not run any R code chunks. Instead, the output of the chunk when it was last run in the editor is displayed.
+
