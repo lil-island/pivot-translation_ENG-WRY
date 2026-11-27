@@ -1,0 +1,19 @@
+{
+    "description": "Aggregated Evaluation Scores (BLEU / chrF) for MS Thesis Pivot Models",
+    "en_to_war_direct_baseline": {
+        "BLEU": "Pending Evaluation",
+        "chrF": "Pending Evaluation"
+    },
+    "cascade_via_ceb": {
+        "BLEU": "Pending Evaluation",
+        "chrF": "Pending Evaluation"
+    },
+    "cascade_via_hil": {
+        "BLEU": "Pending Evaluation",
+        "chrF": "Pending Evaluation"
+    },
+    "cascade_via_tgl": {
+        "BLEU": "Pending Evaluation",
+        "chrF": "Pending Evaluation"
+    }
+}
